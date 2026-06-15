@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Get Informed — Events in your area</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   GET INFORMED — purple nocturnal events platform
+   Palette: weathered amethyst on midnight, lit by moonlight
+   ============================================================ */
+
+:root{
+  --void:        #07050d;
+  --ink:         #0d0a18;
+  --ink-2:       #14102a;
+  --amethyst:    #7c3aed;
+  --amethyst-lt: #a855f7;
+  --amethyst-gl: #c084fc;
+  --orchid:      #d8b4fe;
+  --stone:       #b794d4;
+  --moon:        #efe7ff;
+  --line:        rgba(168,85,247,.18);
+  --line-2:      rgba(168,85,247,.32);
+  --card:        rgba(20,15,38,.62);
+  --card-hi:     rgba(40,26,72,.78);
+  --shadow:      0 24px 60px -20px rgba(124,58,237,.55);
+  --display:     'Cinzel', serif;
+  --body:        'Outfit', system-ui, sans-serif;
+}
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  font-family:var(--body);
+  background:var(--void);
+  color:var(--moon);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+img{ display:block; max-width:100%; }
+a{ color:inherit; text-decoration:none; }
+::selection{ background:rgba(168,85,247,.4); color:#fff; }
+
+/* scrollbar */
+::-webkit-scrollbar{ width:11px; height:11px; }
+::-webkit-scrollbar-track{ background:var(--void); }
+::-webkit-scrollbar-thumb{
+  background:linear-gradient(var(--amethyst),var(--ink-2));
+  border-radius:20px; border:2px solid var(--void);
+}
+::-webkit-scrollbar-thumb:hover{ background:var(--amethyst-lt); }
+
+/* ============================================================
+   PRELOADER
+   ============================================================ */
+#preloader{
+  position:fixed; inset:0; z-index:9999;
+  background:radial-gradient(circle at 50% 40%, #160f30 0%, #07050d 70%);
+  display:flex; align-items:center; justify-content:center;
+  transition:opacity .9s ease, visibility .9s ease;
+}
+#preloader.done{ opacity:0; visibility:hidden; }
+.pre-stage{ position:relative; display:flex; flex-direction:column; align-items:center; }
+
+.pre-moon{
+  position:absolute; top:-40px; left:50%; transform:translateX(-50%);
+  width:340px; height:340px; border-radius:50%;
+  background:radial-gradient(circle, rgba(168,85,247,.22) 0%, rgba(124,58,237,.08) 45%, transparent 70%);
+  filter:blur(6px); animation:moonPulse 4s ease-in-out infinite;
+}
+@keyframes moonPulse{ 0%,100%{ transform:translateX(-50%) scale(.9); opacity:.7 } 50%{ transform:translateX(-50%) scale(1.05); opacity:1 } }
+
+.pre-logo-wrap{ position:relative; width:200px; height:200px; display:grid; place-items:center; }
+.pre-ring{ position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.pre-ring-track{ fill:none; stroke:rgba(168,85,247,.12); stroke-width:2; }
+.pre-ring-prog{
+  fill:none; stroke:url(#g); stroke:var(--amethyst-lt); stroke-width:3; stroke-linecap:round;
+  stroke-dasharray:628; stroke-dashoffset:628;
+  filter:drop-shadow(0 0 6px var(--amethyst-lt));
+  transition:stroke-dashoffset .25s linear;
+}
+.pre-logo{
+  width:118px; filter:drop-shadow(0 0 22px rgba(168,85,247,.55));
+  animation:logoFloat 3.4s ease-in-out infinite;
+}
+@keyframes logoFloat{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-8px) } }
+
+.pre-word{
+  font-family:var(--display); font-weight:700; letter-spacing:.42em;
+  font-size:1.5rem; margin:26px 0 6px; padding-left:.42em;
+  background:linear-gradient(180deg,var(--moon),var(--stone));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  opacity:0; animation:fadeUp .8s .3s forwards;
+}
+.pre-tag{
+  font-size:.74rem; letter-spacing:.28em; text-transform:uppercase;
+  color:var(--stone); opacity:0; animation:fadeUp .8s .55s forwards;
+}
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(12px) } to{ opacity:.85; transform:translateY(0) } }
+
+.pre-bar{
+  width:240px; height:3px; border-radius:3px; margin:32px 0 10px;
+  background:rgba(168,85,247,.14); overflow:hidden;
+}
+.pre-bar span{ display:block; height:100%; width:0%;
+  background:linear-gradient(90deg,var(--amethyst),var(--amethyst-gl));
+  box-shadow:0 0 12px var(--amethyst-lt); transition:width .2s ease; }
+.pre-pct{ font-size:.72rem; letter-spacing:.3em; color:var(--stone); }
+
+/* ============================================================
+   THREE.JS BG
+   ============================================================ */
+#bg-canvas{ position:fixed; inset:0; z-index:0; display:block; }
+.bg-veil{
+  position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 0%, transparent 30%, rgba(7,5,13,.4) 80%),
+    linear-gradient(180deg, rgba(7,5,13,.55) 0%, rgba(7,5,13,.2) 18%, rgba(7,5,13,.35) 60%, rgba(7,5,13,.85) 100%);
+}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+#app{ position:relative; z-index:2; opacity:1; transition:opacity 1s ease; }
+.app-hidden{ opacity:0 !important; pointer-events:none; }
+
+/* NAV */
+#nav{
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  transition:background .4s ease, backdrop-filter .4s ease, border-color .4s ease;
+  border-bottom:1px solid transparent;
+}
+#nav.scrolled{
+  background:rgba(7,5,13,.78);
+  backdrop-filter:blur(16px) saturate(140%);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:1480px; margin:0 auto; padding:16px 30px;
+  display:flex; align-items:center; gap:30px;
+}
+.nav-brand{ display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.nav-logo{ width:38px; filter:drop-shadow(0 0 8px rgba(168,85,247,.5)); }
+.nav-name{
+  font-family:var(--display); font-weight:700; letter-spacing:.18em;
+  font-size:1.02rem; color:var(--moon);
+}
+.nav-links{ display:flex; gap:26px; margin-right:auto; }
+.nav-links a{
+  font-size:.86rem; font-weight:500; color:var(--stone); letter-spacing:.04em;
+  padding:6px 2px; position:relative; transition:color .25s ease;
+}
+.nav-links a::after{
+  content:''; position:absolute; left:0; bottom:-2px; height:2px; width:0;
+  background:var(--amethyst-lt); border-radius:2px; transition:width .3s ease;
+}
+.nav-links a:hover, .nav-links a.active{ color:var(--moon); }
+.nav-links a:hover::after, .nav-links a.active::after{ width:100%; }
+
+.nav-right{ display:flex; align-items:center; gap:14px; }
+.nav-search{
+  display:flex; align-items:center; gap:9px;
+  background:rgba(20,15,38,.7); border:1px solid var(--line);
+  padding:9px 14px; border-radius:30px; transition:border-color .25s, box-shadow .25s; width:240px;
+}
+.nav-search:focus-within{ border-color:var(--line-2); box-shadow:0 0 0 3px rgba(124,58,237,.18); }
+.ns-icon{ width:16px; height:16px; stroke:var(--stone); stroke-width:2; fill:none; flex-shrink:0; }
+.nav-search input{
+  background:none; border:none; outline:none; color:var(--moon);
+  font-family:var(--body); font-size:.84rem; width:100%;
+}
+.nav-search input::placeholder{ color:rgba(183,148,212,.55); }
+.nav-loc{
+  display:flex; align-items:center; gap:7px; cursor:pointer;
+  background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(168,85,247,.16));
+  border:1px solid var(--line-2); color:var(--moon);
+  padding:9px 15px; border-radius:30px; font-family:var(--body);
+  font-size:.82rem; font-weight:500; transition:transform .2s, box-shadow .25s;
+}
+.nav-loc:hover{ transform:translateY(-1px); box-shadow:0 8px 20px -8px rgba(124,58,237,.7); }
+.pin-ic{ width:15px; height:15px; fill:var(--amethyst-gl); }
+
+/* ============================================================
+   HERO SLIDESHOW
+   ============================================================ */
+#hero{
+  position:relative; height:84vh; min-height:560px; max-height:760px;
+  overflow:hidden; margin-bottom:8px;
+}
+.hero-track{ position:absolute; inset:0; }
+.hero-slide{
+  position:absolute; inset:0; opacity:0; transform:scale(1.06);
+  transition:opacity 1.1s ease, transform 6s ease;
+  display:flex; align-items:flex-end;
+}
+.hero-slide.active{ opacity:1; transform:scale(1); z-index:2; }
+.hero-bg{
+  position:absolute; inset:0;
+  background-size:cover; background-position:center;
+}
+.hero-bg::after{
+  content:''; position:absolute; inset:0;
+  background:
+    linear-gradient(90deg, rgba(7,5,13,.92) 0%, rgba(7,5,13,.55) 38%, transparent 70%),
+    linear-gradient(0deg, rgba(7,5,13,.96) 2%, transparent 45%);
+}
+.hero-content{
+  position:relative; z-index:3; max-width:1480px; width:100%;
+  margin:0 auto; padding:0 30px 76px;
+}
+.hero-inner{ max-width:640px; }
+.hero-badge{
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(124,58,237,.2); border:1px solid var(--line-2);
+  padding:6px 13px; border-radius:30px; font-size:.72rem;
+  letter-spacing:.16em; text-transform:uppercase; color:var(--orchid);
+  margin-bottom:18px; backdrop-filter:blur(4px);
+}
+.hero-badge .live-dot{
+  width:7px; height:7px; border-radius:50%; background:#34d399;
+  box-shadow:0 0 8px #34d399; animation:blink 1.6s infinite;
+}
+@keyframes blink{ 0%,100%{ opacity:1 } 50%{ opacity:.35 } }
+.hero-title{
+  font-family:var(--display); font-weight:800; line-height:1.02;
+  font-size:clamp(2.4rem,5vw,4.4rem); letter-spacing:.01em;
+  margin-bottom:16px;
+  background:linear-gradient(180deg,#fff 30%,var(--orchid));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 10px 40px rgba(124,58,237,.3);
+}
+.hero-desc{
+  font-size:1.02rem; line-height:1.6; color:var(--stone);
+  margin-bottom:22px; max-width:520px;
+}
+.hero-meta{ display:flex; flex-wrap:wrap; gap:18px; margin-bottom:26px; }
+.hero-meta span{ display:flex; align-items:center; gap:7px; font-size:.86rem; color:var(--moon); }
+.hero-meta .mi{ width:15px; height:15px; fill:var(--amethyst-gl); }
+.hero-cta{ display:flex; gap:13px; flex-wrap:wrap; }
+.btn-primary{
+  display:inline-flex; align-items:center; gap:9px; cursor:pointer;
+  background:linear-gradient(135deg,var(--amethyst),var(--amethyst-lt));
+  color:#fff; border:none; font-family:var(--body); font-weight:600;
+  font-size:.94rem; padding:13px 26px; border-radius:10px;
+  box-shadow:0 12px 30px -10px rgba(124,58,237,.8); transition:transform .2s, box-shadow .25s;
+}
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 18px 40px -10px rgba(168,85,247,.9); }
+.btn-glass{
+  display:inline-flex; align-items:center; gap:9px; cursor:pointer;
+  background:rgba(239,231,255,.08); color:var(--moon);
+  border:1px solid var(--line-2); font-family:var(--body); font-weight:500;
+  font-size:.94rem; padding:13px 24px; border-radius:10px;
+  backdrop-filter:blur(6px); transition:background .25s, transform .2s;
+}
+.btn-glass:hover{ background:rgba(239,231,255,.16); transform:translateY(-2px); }
+
+.hero-dots{
+  position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
+  z-index:5; display:flex; gap:9px;
+}
+.hero-dots button{
+  width:30px; height:4px; border-radius:3px; border:none; cursor:pointer;
+  background:rgba(239,231,255,.25); transition:background .3s, width .3s;
+}
+.hero-dots button.active{ background:var(--amethyst-lt); width:46px; box-shadow:0 0 10px var(--amethyst-lt); }
+.hero-arrow{
+  position:absolute; top:50%; transform:translateY(-50%); z-index:5;
+  width:48px; height:48px; border-radius:50%; cursor:pointer;
+  background:rgba(7,5,13,.5); border:1px solid var(--line);
+  color:var(--moon); font-size:1.8rem; line-height:1;
+  backdrop-filter:blur(6px); transition:background .25s, transform .2s;
+  display:grid; place-items:center;
+}
+.hero-arrow:hover{ background:rgba(124,58,237,.5); transform:translateY(-50%) scale(1.08); }
+.hero-arrow.left{ left:22px; }
+.hero-arrow.right{ right:22px; }
+
+/* ============================================================
+   FILTER PILLS
+   ============================================================ */
+.filters{ max-width:1480px; margin:0 auto; padding:14px 30px 6px; }
+.filters-inner{ display:flex; gap:11px; flex-wrap:wrap; }
+.pill{
+  cursor:pointer; font-family:var(--body); font-size:.84rem; font-weight:500;
+  padding:9px 18px; border-radius:30px; color:var(--stone);
+  background:rgba(20,15,38,.55); border:1px solid var(--line);
+  transition:all .22s ease; display:flex; align-items:center; gap:7px;
+}
+.pill:hover{ color:var(--moon); border-color:var(--line-2); transform:translateY(-1px); }
+.pill.active{
+  color:#fff; background:linear-gradient(135deg,var(--amethyst),var(--amethyst-lt));
+  border-color:transparent; box-shadow:0 8px 20px -8px rgba(124,58,237,.7);
+}
+.pill .pe{ font-size:.95rem; }
+
+/* ============================================================
+   EVENT ROWS — Netflix style
+   ============================================================ */
+#rows{ max-width:1480px; margin:0 auto; padding:18px 0 40px; }
+.row{ margin-bottom:38px; }
+.row-head{
+  display:flex; align-items:baseline; justify-content:space-between;
+  padding:0 30px; margin-bottom:14px;
+}
+.row-title{
+  font-family:var(--display); font-weight:600; font-size:1.32rem;
+  color:var(--moon); letter-spacing:.02em; display:flex; align-items:center; gap:11px;
+}
+.row-title .rt-bar{ width:4px; height:20px; border-radius:3px;
+  background:linear-gradient(var(--amethyst-gl),var(--amethyst)); }
+.row-see{ font-size:.8rem; color:var(--stone); cursor:pointer; transition:color .2s; letter-spacing:.04em; }
+.row-see:hover{ color:var(--amethyst-gl); }
+
+.row-scroller{
+  display:flex; gap:16px; overflow-x:auto; overflow-y:hidden;
+  padding:6px 30px 14px; scroll-behavior:smooth;
+  scroll-snap-type:x proximity;
+}
+.row-scroller::-webkit-scrollbar{ height:7px; }
+.row-scroller::-webkit-scrollbar-thumb{ background:rgba(124,58,237,.4); }
+
+.card{
+  position:relative; flex:0 0 290px; height:188px; border-radius:14px;
+  overflow:hidden; cursor:pointer; scroll-snap-align:start;
+  background:var(--ink-2); border:1px solid var(--line);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .35s;
+}
+.card:hover{
+  transform:translateY(-6px) scale(1.035); z-index:6;
+  box-shadow:var(--shadow); border-color:var(--line-2);
+}
+.card-img{ position:absolute; inset:0; background-size:cover; background-position:center; transition:transform .6s ease; }
+.card:hover .card-img{ transform:scale(1.1); }
+.card-grad{
+  position:absolute; inset:0;
+  background:linear-gradient(0deg, rgba(7,5,13,.95) 8%, rgba(7,5,13,.35) 55%, transparent 100%);
+}
+.card-cat{
+  position:absolute; top:11px; left:11px; z-index:3;
+  font-size:.64rem; letter-spacing:.12em; text-transform:uppercase;
+  padding:4px 9px; border-radius:20px; font-weight:600;
+  background:rgba(124,58,237,.85); color:#fff; backdrop-filter:blur(4px);
+}
+.card-date{
+  position:absolute; top:11px; right:11px; z-index:3;
+  background:rgba(7,5,13,.7); border:1px solid var(--line);
+  border-radius:9px; text-align:center; padding:5px 9px; backdrop-filter:blur(4px);
+  min-width:46px;
+}
+.card-date .cd-day{ font-family:var(--display); font-weight:700; font-size:1.05rem; line-height:1; color:#fff; }
+.card-date .cd-mon{ font-size:.58rem; letter-spacing:.14em; color:var(--orchid); text-transform:uppercase; }
+.card-info{ position:absolute; left:0; right:0; bottom:0; z-index:3; padding:14px 15px; }
+.card-title{ font-weight:600; font-size:1rem; line-height:1.2; margin-bottom:6px; color:#fff; }
+.card-sub{ display:flex; align-items:center; gap:6px; font-size:.74rem; color:var(--stone); }
+.card-sub .ci{ width:12px; height:12px; fill:var(--amethyst-gl); flex-shrink:0; }
+.card-hot{
+  position:absolute; bottom:14px; right:15px; z-index:3;
+  font-size:.7rem; color:#fca5f5; display:flex; align-items:center; gap:4px; font-weight:600;
+}
+
+/* ============================================================
+   MAP / NEAR YOU — radar
+   ============================================================ */
+#map-section{ max-width:1480px; margin:0 auto; padding:30px 30px 60px; }
+.map-head{ text-align:center; margin-bottom:30px; }
+.map-head h2{ font-family:var(--display); font-weight:700; font-size:2rem; margin-bottom:8px; }
+.map-head .accent{ color:var(--amethyst-gl); }
+.map-head p{ color:var(--stone); font-size:.96rem; }
+.map-wrap{
+  display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:center;
+  background:var(--card); border:1px solid var(--line);
+  border-radius:22px; padding:34px; backdrop-filter:blur(10px);
+}
+.radar{
+  position:relative; aspect-ratio:1; max-width:420px; margin:0 auto; width:100%;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(124,58,237,.14) 0%, rgba(13,10,24,.6) 70%);
+  border:1px solid var(--line-2); overflow:hidden;
+}
+.radar-ring{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  border:1px solid rgba(168,85,247,.18); border-radius:50%; }
+.radar-ring.r1{ width:33%; height:33%; }
+.radar-ring.r2{ width:66%; height:66%; }
+.radar-ring.r3{ width:99%; height:99%; }
+.radar-center{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:14px; height:14px; border-radius:50%;
+  background:var(--amethyst-gl); box-shadow:0 0 16px var(--amethyst-gl);
+  z-index:4;
+}
+.radar-center::after{
+  content:''; position:absolute; inset:-8px; border-radius:50%;
+  border:2px solid var(--amethyst-gl); animation:pingOut 2.4s ease-out infinite;
+}
+@keyframes pingOut{ 0%{ transform:scale(.6); opacity:.9 } 100%{ transform:scale(3.4); opacity:0 } }
+.radar-sweep{
+  position:absolute; top:50%; left:50%; width:50%; height:50%;
+  transform-origin:top left;
+  background:conic-gradient(from 0deg, rgba(168,85,247,.42), transparent 38%);
+  border-radius:0 0 100% 0; animation:sweep 5s linear infinite; z-index:2;
+}
+@keyframes sweep{ from{ transform:rotate(0deg) } to{ transform:rotate(360deg) } }
+.blip{
+  position:absolute; width:13px; height:13px; border-radius:50%;
+  background:var(--amethyst-lt); transform:translate(-50%,-50%); z-index:5;
+  cursor:pointer; box-shadow:0 0 10px var(--amethyst-lt);
+  transition:transform .2s;
+}
+.blip::after{ content:''; position:absolute; inset:-5px; border-radius:50%;
+  border:1.5px solid var(--amethyst-lt); opacity:.5; animation:pingOut 2.8s ease-out infinite; }
+.blip:hover{ transform:translate(-50%,-50%) scale(1.5); background:#fff; }
+.blip-label{
+  position:absolute; bottom:140%; left:50%; transform:translateX(-50%);
+  background:rgba(7,5,13,.92); border:1px solid var(--line-2);
+  padding:5px 10px; border-radius:8px; font-size:.7rem; white-space:nowrap;
+  opacity:0; pointer-events:none; transition:opacity .2s; color:var(--moon);
+}
+.blip:hover .blip-label{ opacity:1; }
+
+.map-side{ display:flex; flex-direction:column; gap:12px; }
+.map-side-title{ font-family:var(--display); font-size:1.05rem; color:var(--orchid); margin-bottom:4px; letter-spacing:.04em; }
+.near-item{
+  display:flex; align-items:center; gap:14px; cursor:pointer;
+  background:rgba(20,15,38,.5); border:1px solid var(--line);
+  padding:12px 14px; border-radius:13px; transition:all .25s ease;
+}
+.near-item:hover{ background:var(--card-hi); border-color:var(--line-2); transform:translateX(5px); }
+.near-thumb{ width:50px; height:50px; border-radius:10px; background-size:cover; background-position:center; flex-shrink:0; }
+.near-body{ flex:1; min-width:0; }
+.near-name{ font-weight:600; font-size:.9rem; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.near-meta{ font-size:.74rem; color:var(--stone); display:flex; gap:8px; margin-top:3px; }
+.near-dist{ color:var(--amethyst-gl); font-weight:600; font-size:.78rem; flex-shrink:0; }
+
+/* ============================================================
+   ALERTS
+   ============================================================ */
+.alerts{ max-width:1480px; margin:0 auto; padding:0 30px 60px; }
+.alerts-card{
+  display:flex; align-items:center; justify-content:space-between; gap:30px; flex-wrap:wrap;
+  background:linear-gradient(135deg, rgba(124,58,237,.22), rgba(20,15,38,.6));
+  border:1px solid var(--line-2); border-radius:22px; padding:38px 40px;
+  position:relative; overflow:hidden; backdrop-filter:blur(8px);
+}
+.alerts-card::before{
+  content:''; position:absolute; top:-60%; right:-10%; width:380px; height:380px;
+  background:radial-gradient(circle, rgba(168,85,247,.32), transparent 70%); pointer-events:none;
+}
+.alerts-text{ position:relative; max-width:520px; }
+.alerts-text h3{ font-family:var(--display); font-weight:700; font-size:1.7rem; margin-bottom:9px; }
+.alerts-text p{ color:var(--stone); line-height:1.55; }
+.alerts-form{ display:flex; gap:11px; position:relative; flex-wrap:wrap; }
+.alerts-form input{
+  background:rgba(7,5,13,.6); border:1px solid var(--line-2); color:var(--moon);
+  padding:14px 18px; border-radius:11px; font-family:var(--body); font-size:.92rem; min-width:230px; outline:none;
+  transition:border-color .25s, box-shadow .25s;
+}
+.alerts-form input:focus{ border-color:var(--amethyst-lt); box-shadow:0 0 0 3px rgba(124,58,237,.2); }
+.alerts-form input::placeholder{ color:rgba(183,148,212,.5); }
+.alerts-form button{
+  background:linear-gradient(135deg,var(--amethyst),var(--amethyst-lt)); color:#fff; border:none;
+  padding:14px 28px; border-radius:11px; font-family:var(--body); font-weight:600; font-size:.92rem;
+  cursor:pointer; box-shadow:0 12px 26px -10px rgba(124,58,237,.8); transition:transform .2s, box-shadow .25s;
+}
+.alerts-form button:hover{ transform:translateY(-2px); box-shadow:0 16px 34px -10px rgba(168,85,247,.9); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+#footer{ text-align:center; padding:50px 30px 60px; border-top:1px solid var(--line); position:relative; z-index:2; }
+.foot-logo{ width:54px; margin:0 auto 12px; opacity:.9; filter:drop-shadow(0 0 14px rgba(168,85,247,.4)); }
+.foot-name{ font-family:var(--display); font-weight:700; letter-spacing:.3em; font-size:1rem; color:var(--moon); padding-left:.3em; }
+.foot-copy{ font-size:.78rem; color:var(--stone); margin-top:10px; letter-spacing:.04em; }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+#modal{ position:fixed; inset:0; z-index:500; display:flex; align-items:center; justify-content:center; padding:24px; }
+.modal-hidden{ opacity:0; visibility:hidden; transition:opacity .35s, visibility .35s; }
+#modal:not(.modal-hidden){ opacity:1; visibility:visible; }
+.modal-backdrop{ position:absolute; inset:0; background:rgba(4,3,8,.8); backdrop-filter:blur(8px); }
+.modal-card{
+  position:relative; z-index:2; width:100%; max-width:620px; max-height:88vh; overflow-y:auto;
+  background:var(--ink); border:1px solid var(--line-2); border-radius:20px;
+  box-shadow:var(--shadow); transform:translateY(18px) scale(.97); transition:transform .4s cubic-bezier(.2,.8,.2,1);
+}
+#modal:not(.modal-hidden) .modal-card{ transform:translateY(0) scale(1); }
+.modal-close{
+  position:absolute; top:14px; right:16px; z-index:5; width:36px; height:36px; border-radius:50%;
+  background:rgba(7,5,13,.6); border:1px solid var(--line); color:var(--moon); font-size:1.5rem; line-height:1;
+  cursor:pointer; backdrop-filter:blur(4px); transition:background .2s, transform .2s;
+}
+.modal-close:hover{ background:rgba(124,58,237,.5); transform:rotate(90deg); }
+.modal-hero{ position:relative; min-height:230px; padding:30px; display:flex; flex-direction:column; justify-content:flex-end;
+  background-size:cover; background-position:center; }
+.modal-hero::after{ content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(13,10,24,.97) 5%, rgba(13,10,24,.3) 60%, rgba(13,10,24,.5)); }
+.modal-cat{ position:relative; z-index:2; align-self:flex-start; font-size:.66rem; letter-spacing:.12em; text-transform:uppercase;
+  background:rgba(124,58,237,.9); color:#fff; padding:5px 11px; border-radius:20px; margin-bottom:12px; font-weight:600; }
+.modal-hero h2{ position:relative; z-index:2; font-family:var(--display); font-weight:700; font-size:1.85rem; line-height:1.1; color:#fff; margin-bottom:10px; }
+.modal-meta{ position:relative; z-index:2; display:flex; flex-wrap:wrap; gap:16px; }
+.modal-meta span{ display:flex; align-items:center; gap:7px; font-size:.85rem; color:var(--orchid); }
+.modal-meta .mmi{ width:14px; height:14px; fill:var(--amethyst-gl); }
+.modal-body{ padding:26px 30px 30px; }
+.modal-body > p{ color:var(--stone); line-height:1.65; font-size:.96rem; margin-bottom:22px; }
+.modal-stats{ display:flex; gap:14px; margin-bottom:24px; flex-wrap:wrap; }
+.mstat{ flex:1; min-width:120px; background:rgba(20,15,38,.6); border:1px solid var(--line); border-radius:13px; padding:15px; text-align:center; }
+.mstat .mv{ font-family:var(--display); font-weight:700; font-size:1.4rem; color:#fff; }
+.mstat .ml{ font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--stone); margin-top:4px; }
+.modal-actions{ display:flex; gap:11px; flex-wrap:wrap; }
+.m-btn{ cursor:pointer; font-family:var(--body); font-weight:600; font-size:.9rem; padding:13px 22px; border-radius:11px; border:none; transition:transform .2s, box-shadow .25s, background .2s; flex:1; min-width:120px; }
+.m-btn.primary{ background:linear-gradient(135deg,var(--amethyst),var(--amethyst-lt)); color:#fff; box-shadow:0 10px 24px -10px rgba(124,58,237,.8); }
+.m-btn.primary:hover{ transform:translateY(-2px); }
+.m-btn.primary.on{ background:linear-gradient(135deg,#16a34a,#22c55e); }
+.m-btn.ghost{ background:rgba(239,231,255,.08); color:var(--moon); border:1px solid var(--line-2); }
+.m-btn.ghost:hover{ background:rgba(239,231,255,.16); }
+.m-btn.ghost.on{ background:rgba(168,85,247,.3); border-color:var(--amethyst-lt); }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast{
+  position:fixed; bottom:30px; left:50%; transform:translate(-50%,140%); z-index:900;
+  background:rgba(20,15,38,.96); border:1px solid var(--line-2); color:var(--moon);
+  padding:14px 24px; border-radius:13px; font-size:.9rem; font-weight:500;
+  box-shadow:var(--shadow); transition:transform .4s cubic-bezier(.2,.8,.2,1); backdrop-filter:blur(8px);
+  display:flex; align-items:center; gap:10px;
+}
+#toast.show{ transform:translate(-50%,0); }
+#toast .ti{ color:var(--amethyst-gl); font-size:1.1rem; }
+
+/* ============================================================
+   REVEAL
+   ============================================================ */
+.reveal{ opacity:0; transform:translateY(26px); transition:opacity .8s ease, transform .8s ease; }
+.reveal.in{ opacity:1; transform:translateY(0); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:1080px){
+  .nav-links{ display:none; }
+  .map-wrap{ grid-template-columns:1fr; }
+  .nav-search{ width:180px; }
+}
+@media (max-width:680px){
+  .nav-inner{ padding:13px 18px; gap:12px; }
+  .nav-name{ display:none; }
+  .nav-search{ display:none; }
+  .nav-loc span{ font-size:.78rem; }
+  #hero{ height:78vh; min-height:480px; }
+  .hero-content{ padding:0 18px 60px; }
+  .hero-arrow{ display:none; }
+  .row-head, .row-scroller{ padding-left:18px; padding-right:18px; }
+  .filters{ padding:14px 18px 6px; }
+  .card{ flex:0 0 230px; height:158px; }
+  #map-section, .alerts{ padding-left:18px; padding-right:18px; }
+  .map-wrap{ padding:22px; }
+  .alerts-card{ padding:28px 24px; }
+  .alerts-form{ width:100%; }
+  .alerts-form input{ flex:1; min-width:0; }
+  .modal-hero h2{ font-size:1.4rem; }
+  .pre-word{ font-size:1.2rem; letter-spacing:.32em; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{ animation-duration:.001ms !important; transition-duration:.1ms !important; }
+  .radar-sweep, .radar-center::after, .blip::after{ animation:none !important; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- ===================== PRELOADER ===================== -->
+<div id="preloader">
+  <div class="pre-stage">
+    <div class="pre-moon"></div>
+    <div class="pre-logo-wrap">
+      <svg class="pre-ring" viewBox="0 0 220 220" aria-hidden="true">
+        <circle class="pre-ring-track" cx="110" cy="110" r="100" />
+        <circle class="pre-ring-prog" cx="110" cy="110" r="100" />
+      </svg>
+      <img class="pre-logo" id="preLogo" alt="Get Informed" />
+    </div>
+    <div class="pre-word">GET INFORMED</div>
+    <div class="pre-tag">illuminating what's happening near you</div>
+    <div class="pre-bar"><span id="preBarFill"></span></div>
+    <div class="pre-pct"><span id="prePct">0</span>%</div>
+  </div>
+</div>
+
+<!-- ===================== THREE.JS BACKGROUND ===================== -->
+<canvas id="bg-canvas"></canvas>
+<div class="bg-veil"></div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="app-hidden">
+
+  <!-- NAV -->
+  <header id="nav">
+    <div class="nav-inner">
+      <div class="nav-brand">
+        <img class="nav-logo" id="navLogo" alt="Get Informed" />
+        <span class="nav-name">GET&nbsp;INFORMED</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#hero" class="active">Discover</a>
+        <a href="#row-trending">Trending</a>
+        <a href="#row-tonight">Tonight</a>
+        <a href="#map-section">Near you</a>
+      </nav>
+      <div class="nav-right">
+        <div class="nav-search">
+          <svg viewBox="0 0 24 24" class="ns-icon"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          <input id="searchInput" type="text" placeholder="Search events, places, vibes…" />
+        </div>
+        <button class="nav-loc" id="locBtn" title="Set your area">
+          <svg viewBox="0 0 24 24" class="pin-ic"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z"/><circle cx="12" cy="9" r="2.6"/></svg>
+          <span id="locLabel">Port Harcourt</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SLIDESHOW -->
+  <section id="hero">
+    <div class="hero-track" id="heroTrack"><!-- slides injected --></div>
+    <div class="hero-dots" id="heroDots"></div>
+    <button class="hero-arrow left" id="heroPrev" aria-label="Previous">‹</button>
+    <button class="hero-arrow right" id="heroNext" aria-label="Next">›</button>
+  </section>
+
+  <!-- CATEGORY FILTER PILLS -->
+  <section class="filters" id="filters">
+    <div class="filters-inner" id="filterPills"></div>
+  </section>
+
+  <!-- EVENT ROWS (Netflix style) -->
+  <main id="rows"><!-- rows injected --></main>
+
+  <!-- MAP / NEAR YOU -->
+  <section id="map-section">
+    <div class="map-head">
+      <h2>Happening near <span class="accent" id="mapCity">Port Harcourt</span></h2>
+      <p>A live look at what's lighting up your area tonight.</p>
+    </div>
+    <div class="map-wrap">
+      <div class="radar" id="radar">
+        <div class="radar-sweep"></div>
+        <div class="radar-ring r1"></div>
+        <div class="radar-ring r2"></div>
+        <div class="radar-ring r3"></div>
+        <div class="radar-center"></div>
+        <!-- blips injected -->
+      </div>
+      <div class="map-side" id="mapSide"><!-- nearby list injected --></div>
+    </div>
+  </section>
+
+  <!-- ALERTS CTA -->
+  <section class="alerts">
+    <div class="alerts-card">
+      <div class="alerts-text">
+        <h3>Never miss your kind of night.</h3>
+        <p>Get a ping the moment something you'd love drops near you — concerts, tech meetups, food markets, game nights.</p>
+      </div>
+      <div class="alerts-form">
+        <input id="alertEmail" type="email" placeholder="you@email.com" />
+        <button id="alertBtn">Notify me</button>
+      </div>
+    </div>
+  </section>
+
+  <footer id="footer">
+    <img class="foot-logo" id="footLogo" alt="Get Informed" />
+    <p class="foot-name">GET INFORMED</p>
+    <p class="foot-copy">Built for the curious. Demo experience · © 2026</p>
+  </footer>
+</div>
+
+<!-- EVENT MODAL -->
+<div id="modal" class="modal-hidden">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-card" id="modalCard">
+    <button class="modal-close" id="modalClose">×</button>
+    <div class="modal-hero" id="modalHero">
+      <div class="modal-cat" id="modalCat"></div>
+      <h2 id="modalTitle"></h2>
+      <div class="modal-meta" id="modalMeta"></div>
+    </div>
+    <div class="modal-body">
+      <p id="modalDesc"></p>
+      <div class="modal-stats" id="modalStats"></div>
+      <div class="modal-actions">
+        <button class="m-btn primary" id="mGoing">★ I'm going</button>
+        <button class="m-btn ghost" id="mSave">＋ Save</button>
+        <button class="m-btn ghost" id="mShare">↗ Share</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   GET INFORMED — logo (SVG recreation of the GI monogram)
+   The crescent G cradles a serif I whose dot is a location pin.
+   Textured amethyst fill to echo the weathered-stone original.
+   ============================================================ */
+(function(){
+  const LOGO_SVG = `
+<svg viewBox="0 0 420 460" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gi-stone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"  stop-color="#caa3e8"/>
+      <stop offset="28%" stop-color="#9b5fd0"/>
+      <stop offset="58%" stop-color="#6d28b8"/>
+      <stop offset="100%" stop-color="#3b1466"/>
+    </linearGradient>
+    <linearGradient id="gi-edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9d4ff"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <radialGradient id="gi-glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity=".55"/>
+      <stop offset="70%" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="gi-rough">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0" result="nn"/>
+      <feComposite in="nn" in2="SourceGraphic" operator="in" result="grain"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="grain"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <ellipse cx="210" cy="200" rx="200" ry="210" fill="url(#gi-glow)"/>
+
+  <!-- Crescent G : outer arc minus inner arc, with a gap on the right -->
+  <g filter="url(#gi-rough)">
+    <path d="
+      M 286 70
+      A 168 178 0 1 0 286 392
+      L 286 330
+      A 112 120 0 1 1 286 132
+      Z"
+      fill="url(#gi-stone)" stroke="url(#gi-edge)" stroke-width="3"/>
+
+    <!-- The 'tail' / spur of the G crossing inward -->
+    <path d="M 250 232 L 360 232 L 360 268 L 250 268 Z"
+      fill="url(#gi-stone)" stroke="url(#gi-edge)" stroke-width="2"/>
+
+    <!-- Serif I stem -->
+    <rect x="300" y="210" width="34" height="150" rx="3"
+      fill="url(#gi-stone)" stroke="url(#gi-edge)" stroke-width="2"/>
+    <!-- I top serif -->
+    <rect x="280" y="206" width="74" height="16" rx="3"
+      fill="url(#gi-stone)" stroke="url(#gi-edge)" stroke-width="2"/>
+    <!-- I bottom serif -->
+    <rect x="280" y="350" width="74" height="16" rx="3"
+      fill="url(#gi-stone)" stroke="url(#gi-edge)" stroke-width="2"/>
+
+    <!-- The dot of the I = a location pin -->
+    <path d="
+      M 317 150
+      C 300 150 290 162 290 177
+      C 290 196 317 196 317 196
+      C 317 196 344 196 344 177
+      C 344 162 334 150 317 150 Z"
+      fill="url(#gi-stone)" stroke="url(#gi-edge)" stroke-width="2.5"/>
+    <circle cx="317" cy="175" r="9" fill="#1a0b33" stroke="#e9d4ff" stroke-width="2"/>
+  </g>
+</svg>`.trim();
+
+  const dataUri = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(LOGO_SVG)));
+
+  window.GI_LOGO = dataUri;
+
+  // apply to all logo slots once DOM is ready
+  function paint(){
+    ['preLogo','navLogo','footLogo'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.src = dataUri;
+    });
+  }
+  if(document.readyState!=='loading') paint();
+  else document.addEventListener('DOMContentLoaded', paint);
+})();
+
+</script>
+<script>
+/* ============================================================
+   GET INFORMED — event data + procedural cover art
+   Covers are generated SVGs (gradient + motif) so the demo is
+   fully self-contained with zero external image calls.
+   ============================================================ */
+(function(){
+
+  // ---- category palette + motif ----
+  const CATS = {
+    music:   { label:'Music',    emoji:'🎵', a:'#7c3aed', b:'#c026d3' },
+    tech:    { label:'Tech',     emoji:'💻', a:'#5b21b6', b:'#2563eb' },
+    food:    { label:'Food',     emoji:'🍲', a:'#9333ea', b:'#db2777' },
+    art:     { label:'Art',      emoji:'🎨', a:'#6d28d9', b:'#9d174d' },
+    sport:   { label:'Sports',   emoji:'⚽', a:'#7e22ce', b:'#15803d' },
+    nightlife:{label:'Nightlife',emoji:'🌙', a:'#4c1d95', b:'#a21caf' },
+    film:    { label:'Film',     emoji:'🎬', a:'#5b21b6', b:'#b91c1c' },
+    community:{label:'Community',emoji:'🤝', a:'#7c3aed', b:'#0891b2' },
+  };
+  window.GI_CATS = CATS;
+
+  // procedural cover: soft gradient, drifting blobs, big faded emoji motif
+  function cover(cat, seed){
+    const c = CATS[cat];
+    const r = (n)=>{ let x=Math.sin(seed*99.7+n*51.3)*43758.5; return x-Math.floor(x); };
+    const blobs = Array.from({length:3}).map((_,i)=>{
+      const cx=40+r(i)*340, cy=30+r(i+9)*200, rad=60+r(i+3)*90;
+      const op=(0.25+r(i+5)*0.3).toFixed(2);
+      return `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${rad.toFixed(0)}" fill="#fff" opacity="${op}"/>`;
+    }).join('');
+    const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g${seed}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${c.a}"/>
+      <stop offset="100%" stop-color="${c.b}"/>
+    </linearGradient>
+    <filter id="b${seed}"><feGaussianBlur stdDeviation="34"/></filter>
+    <radialGradient id="v${seed}" cx="50%" cy="40%" r="75%">
+      <stop offset="55%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#07050d" stop-opacity=".85"/>
+    </radialGradient>
+  </defs>
+  <rect width="420" height="260" fill="url(#g${seed})"/>
+  <g filter="url(#b${seed})">${blobs}</g>
+  <text x="210" y="170" font-size="150" text-anchor="middle" opacity="0.16">${c.emoji}</text>
+  <rect width="420" height="260" fill="url(#v${seed})"/>
+</svg>`.trim();
+    return 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
+  }
+  window.GI_cover = cover;
+
+  // ---- the events ----
+  const RAW = [
+    // featured / hero-worthy
+    { t:'Afrobeats Rooftop Live', cat:'music', d:18, mon:'JUN', time:'7:00 PM', venue:'Skyline Lounge, GRA', city:'Port Harcourt', dist:2.1, price:'₦5,000', going:842, hot:true,
+      desc:'The city skyline, a live band, and the biggest Afrobeats sound in the South-South. Resident DJs spin between sets as the sun goes down over the river. Doors at 6, music till late.' },
+    { t:'PH Tech Founders Mixer', cat:'tech', d:20, mon:'JUN', time:'5:30 PM', venue:'Genesis Hub', city:'Port Harcourt', dist:3.4, price:'Free', going:316, hot:true,
+      desc:'Founders, engineers, and investors across Rivers State gather for lightning talks and open networking. This month: building for the African market. Free, but RSVP fills fast.' },
+    { t:'Riverside Food Festival', cat:'food', d:21, mon:'JUN', time:'12:00 PM', venue:'Waterfront Park', city:'Port Harcourt', dist:4.0, price:'₦2,000', going:1240, hot:true,
+      desc:'Forty vendors. Native delicacies, grilled catch, jollof showdowns and craft drinks along the water. Live highlife band from 4pm. Come hungry, bring the family.' },
+    { t:'Midnight Cinema: Cult Classics', cat:'film', d:22, mon:'JUN', time:'10:30 PM', venue:'The Reel House', city:'Port Harcourt', dist:5.6, price:'₦3,500', going:204, hot:false,
+      desc:'A late-night double feature of restored cult classics on the big screen, with a moderated chat between films. Recliner seating, bottomless popcorn.' },
+
+    // music
+    { t:'Acoustic Sundays', cat:'music', d:23, mon:'JUN', time:'4:00 PM', venue:'Bloom Café', city:'Port Harcourt', dist:1.2, price:'Free', going:98, hot:false,
+      desc:'Stripped-back sets from local singer-songwriters in an intimate courtyard. Coffee, pastries, good company. Sign-up open mic in the last hour.' },
+    { t:'Choir & Orchestra Night', cat:'music', d:25, mon:'JUN', time:'6:30 PM', venue:'Cultural Centre', city:'Port Harcourt', dist:6.1, price:'₦4,000', going:430, hot:false,
+      desc:'A 60-voice choir meets a full string section for an evening of gospel, classical and contemporary arrangements under one roof.' },
+    { t:'Amapiano Block Party', cat:'music', d:28, mon:'JUN', time:'8:00 PM', venue:'Old Township', city:'Port Harcourt', dist:7.8, price:'₦3,000', going:660, hot:true,
+      desc:'Log drums all night. Three DJ stages, food trucks, and a dance circle that does not stop until sunrise. 18+.' },
+
+    // tech
+    { t:'Intro to Cybersecurity Workshop', cat:'tech', d:19, mon:'JUN', time:'10:00 AM', venue:'Innovation Lab, UNIPORT', city:'Port Harcourt', dist:8.2, price:'₦1,500', going:178, hot:true,
+      desc:'Hands-on beginner workshop: threat models, safe browsing, and your first capture-the-flag challenge. Laptops provided. Perfect if you are starting out in security.' },
+    { t:'Build with AI Hackathon', cat:'tech', d:27, mon:'JUN', time:'9:00 AM', venue:'Genesis Hub', city:'Port Harcourt', dist:3.4, price:'Free', going:284, hot:false,
+      desc:'36 hours, teams of four, one prompt: ship something useful for your community. Mentors on site, prizes for the top three builds.' },
+    { t:'Women in Code Meetup', cat:'tech', d:30, mon:'JUN', time:'2:00 PM', venue:'Co-Create Space', city:'Port Harcourt', dist:2.9, price:'Free', going:142, hot:false,
+      desc:'Talks, mentorship circles, and a job board for women building careers in software across the region. All levels welcome.' },
+
+    // food
+    { t:'Street Food Crawl', cat:'food', d:24, mon:'JUN', time:'6:00 PM', venue:'Mile 1 Market', city:'Port Harcourt', dist:5.0, price:'₦2,500', going:512, hot:false,
+      desc:'A guided five-stop tasting tour through the best suya, bole, and pepper soup spots in the city. Hosted by a local food writer.' },
+    { t:'Wine & Cheese Evening', cat:'food', d:26, mon:'JUN', time:'7:00 PM', venue:'Vines Bistro', city:'Port Harcourt', dist:3.1, price:'₦8,000', going:88, hot:false,
+      desc:'A curated tasting of six wines paired with artisan cheeses, led by a sommelier. Limited to 40 seats for an intimate night.' },
+
+    // nightlife
+    { t:'Neon Nights', cat:'nightlife', d:21, mon:'JUN', time:'11:00 PM', venue:'Pulse Club', city:'Port Harcourt', dist:4.4, price:'₦5,000', going:920, hot:true,
+      desc:'UV paint, three rooms of sound, and the biggest light rig in the city. Free entry before 11. Dress to glow.' },
+    { t:'Lounge & Shisha Social', cat:'nightlife', d:29, mon:'JUN', time:'9:00 PM', venue:'Velvet Rooftop', city:'Port Harcourt', dist:2.7, price:'₦3,000', going:310, hot:false,
+      desc:'Slow tempo, skyline views, and a relaxed crowd. Live sax on the hour, cocktails two-for-one before 10.' },
+
+    // art
+    { t:'Contemporary Art Walk', cat:'art', d:22, mon:'JUN', time:'11:00 AM', venue:'Omenka Gallery', city:'Port Harcourt', dist:5.3, price:'₦1,000', going:140, hot:false,
+      desc:'A docent-led tour of new works by emerging South-South painters and sculptors, ending in a Q&A with two of the artists.' },
+    { t:'Pottery & Wine Class', cat:'art', d:25, mon:'JUN', time:'3:00 PM', venue:'Clay Studio', city:'Port Harcourt', dist:3.8, price:'₦6,500', going:64, hot:false,
+      desc:'Throw your own bowl at the wheel with a glass in hand. All materials and firing included; take your piece home next week.' },
+
+    // sport
+    { t:'5-a-Side Football League', cat:'sport', d:23, mon:'JUN', time:'5:00 PM', venue:'Astro Arena', city:'Port Harcourt', dist:6.7, price:'₦10,000/team', going:240, hot:false,
+      desc:'Eight-week evening league under floodlights. Register a team or join the free-agent pool to get drafted.' },
+    { t:'Sunrise Riverside Run', cat:'sport', d:28, mon:'JUN', time:'6:00 AM', venue:'Waterfront Park', city:'Port Harcourt', dist:4.0, price:'Free', going:188, hot:false,
+      desc:'A social 5K and 10K along the water before the city wakes. Pace groups for every level, free water and fruit at the finish.' },
+
+    // community
+    { t:'Neighborhood Clean-Up Drive', cat:'community', d:24, mon:'JUN', time:'8:00 AM', venue:'D-Line', city:'Port Harcourt', dist:1.9, price:'Free', going:96, hot:false,
+      desc:'Gloves, bags, and good neighbors. Two hours to make a block shine, then breakfast on the organizers. Families encouraged.' },
+    { t:'Book Swap & Reading Circle', cat:'community', d:26, mon:'JUN', time:'4:30 PM', venue:'Quiet Pages Library', city:'Port Harcourt', dist:3.3, price:'Free', going:54, hot:false,
+      desc:'Bring a book, take a book, and join a relaxed discussion of this month\'s pick. New readers and lapsed ones equally welcome.' },
+  ];
+
+  // attach generated covers + ids
+  const EVENTS = RAW.map((e,i)=>({ id:i+1, img:cover(e.cat, i+1), ...e }));
+  window.GI_EVENTS = EVENTS;
+
+  // hero picks
+  window.GI_HERO_IDS = [1,2,3,13];
+
+  // rows definition
+  window.GI_ROWS = [
+    { id:'row-trending', title:'Trending in your area', icon:'🔥', filter:e=>e.hot },
+    { id:'row-tonight',  title:'Happening this week',    icon:'🌙', filter:e=>e.d<=24 },
+    { id:'row-music',    title:'Live music & nightlife', icon:'🎵', filter:e=>['music','nightlife'].includes(e.cat) },
+    { id:'row-tech',     title:'Tech & learning',        icon:'💡', filter:e=>e.cat==='tech' },
+    { id:'row-food',     title:'Food & drink',           icon:'🍲', filter:e=>['food'].includes(e.cat) },
+    { id:'row-free',     title:'Free this week',         icon:'✨', filter:e=>e.price==='Free' },
+  ];
+
+})();
+
+</script>
+<script>
+/* ============================================================
+   GET INFORMED — app logic
+   ============================================================ */
+
+/* ---------------------------------------------------------
+   1. THREE.JS — interactive night-sky / constellation field
+      Particles drift; the field parallax-tilts toward the
+      cursor; nearby points link into faint constellations;
+      moving the mouse gently repels stars (a "wake").
+   --------------------------------------------------------- */
+let TH = {};
+function initThree(){
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x07050d, 0.018);
+
+  const camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.position.z = 34;
+
+  // ---- star field ----
+  const COUNT = window.innerWidth < 680 ? 260 : 520;
+  const SPREAD = 80;
+  const positions = new Float32Array(COUNT*3);
+  const home = new Float32Array(COUNT*3);
+  const vel = new Float32Array(COUNT*3);
+  const sizes = new Float32Array(COUNT);
+  const colors = new Float32Array(COUNT*3);
+
+  const palette = [
+    [0.78,0.55,0.99],  // amethyst light
+    [0.85,0.72,1.0],   // orchid
+    [0.55,0.30,0.93],  // amethyst
+    [0.94,0.91,1.0],   // moon white
+  ];
+
+  for(let i=0;i<COUNT;i++){
+    const x=(Math.random()-0.5)*SPREAD;
+    const y=(Math.random()-0.5)*SPREAD*0.62;
+    const z=(Math.random()-0.5)*SPREAD*0.5;
+    positions[i*3]=home[i*3]=x;
+    positions[i*3+1]=home[i*3+1]=y;
+    positions[i*3+2]=home[i*3+2]=z;
+    sizes[i]=Math.random()*1.6+0.5;
+    const c=palette[(Math.random()*palette.length)|0];
+    colors[i*3]=c[0]; colors[i*3+1]=c[1]; colors[i*3+2]=c[2];
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes,1));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+
+  // round, soft, additive star sprite via shader
+  const mat = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    uniforms:{ uTime:{value:0} },
+    vertexShader:`
+      attribute float size; attribute vec3 color;
+      varying vec3 vColor; varying float vT;
+      uniform float uTime;
+      void main(){
+        vColor=color;
+        vec4 mv=modelViewMatrix*vec4(position,1.0);
+        float tw=0.6+0.4*sin(uTime*1.5+position.x*0.6+position.y*0.4);
+        vT=tw;
+        gl_PointSize=size*(300.0/-mv.z)*tw;
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      varying vec3 vColor; varying float vT;
+      void main(){
+        vec2 d=gl_PointCoord-vec2(0.5);
+        float r=length(d);
+        if(r>0.5) discard;
+        float a=smoothstep(0.5,0.0,r);
+        a*=a;
+        gl_FragColor=vec4(vColor,a*vT);
+      }`
+  });
+
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+
+  // ---- constellation lines (rebuilt periodically) ----
+  const lineMat = new THREE.LineBasicMaterial({ color:0x9b5fd0, transparent:true, opacity:0.12, blending:THREE.AdditiveBlending });
+  let lineSeg = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat);
+  scene.add(lineSeg);
+
+  function rebuildLines(){
+    const pos = geo.attributes.position.array;
+    const verts=[];
+    const LINK=7.0, MAXPER=2;
+    // sample a subset for performance
+    const step = COUNT>320 ? 2 : 1;
+    for(let i=0;i<COUNT;i+=step){
+      let made=0;
+      for(let j=i+1;j<COUNT;j+=step){
+        const dx=pos[i*3]-pos[j*3], dy=pos[i*3+1]-pos[j*3+1], dz=pos[i*3+2]-pos[j*3+2];
+        const dd=dx*dx+dy*dy+dz*dz;
+        if(dd<LINK*LINK){
+          verts.push(pos[i*3],pos[i*3+1],pos[i*3+2], pos[j*3],pos[j*3+1],pos[j*3+2]);
+          if(++made>=MAXPER) break;
+        }
+      }
+    }
+    lineSeg.geometry.dispose();
+    const lg=new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+    lineSeg.geometry=lg;
+  }
+  rebuildLines();
+
+  // ---- interaction state ----
+  const mouse = { x:0, y:0, tx:0, ty:0 };
+  const world = { x:0, y:0 }; // mouse projected near z=0 plane (approx)
+  window.addEventListener('pointermove', (e)=>{
+    mouse.tx = (e.clientX/window.innerWidth)*2-1;
+    mouse.ty = -(e.clientY/window.innerHeight)*2+1;
+    world.x = mouse.tx * 42;
+    world.y = mouse.ty * 26;
+  }, { passive:true });
+
+  let scrollY = 0;
+  window.addEventListener('scroll', ()=>{ scrollY = window.scrollY; }, { passive:true });
+
+  TH = { renderer, scene, camera, points, geo, home, vel, lineSeg, mouse, world, COUNT, rebuildLines };
+
+  let frame=0;
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    const dt = Math.min(clock.getDelta(),0.05);
+    mat.uniforms.uTime.value = t;
+
+    // ease camera toward cursor for parallax
+    mouse.x += (mouse.tx-mouse.x)*0.04;
+    mouse.y += (mouse.ty-mouse.y)*0.04;
+    camera.position.x = mouse.x*6;
+    camera.position.y = mouse.y*4 - scrollY*0.004;
+    camera.lookAt(0,0,0);
+
+    // drift + cursor repulsion + spring home
+    const pos = geo.attributes.position.array;
+    const REP=9.0, REPF=0.9;
+    for(let i=0;i<COUNT;i++){
+      const ix=i*3, iy=i*3+1, iz=i*3+2;
+      // gentle ambient drift
+      vel[ix]+=Math.sin(t*0.3+i)*0.0006;
+      vel[iy]+=Math.cos(t*0.25+i*1.3)*0.0006;
+      // repulsion from cursor (xy plane)
+      const dx=pos[ix]-world.x, dy=pos[iy]-world.y;
+      const d2=dx*dx+dy*dy;
+      if(d2<REP*REP && d2>0.01){
+        const f=(1-Math.sqrt(d2)/REP)*REPF;
+        const inv=1/Math.sqrt(d2);
+        vel[ix]+=dx*inv*f*0.5;
+        vel[iy]+=dy*inv*f*0.5;
+      }
+      // spring back home
+      vel[ix]+=(home[ix]-pos[ix])*0.012;
+      vel[iy]+=(home[iy]-pos[iy])*0.012;
+      vel[iz]+=(home[iz]-pos[iz])*0.012;
+      // damping
+      vel[ix]*=0.92; vel[iy]*=0.92; vel[iz]*=0.92;
+      pos[ix]+=vel[ix]; pos[iy]+=vel[iy]; pos[iz]+=vel[iz];
+    }
+    geo.attributes.position.needsUpdate=true;
+
+    // slow rotation of whole field
+    points.rotation.y = t*0.02;
+    lineSeg.rotation.y = t*0.02;
+
+    // rebuild constellation links occasionally
+    if((frame++ % 30)===0) rebuildLines();
+
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+/* ---------------------------------------------------------
+   2. PRELOADER  — fake-but-pretty progressive load
+   --------------------------------------------------------- */
+function runPreloader(done){
+  const fill = document.getElementById('preBarFill');
+  const pct  = document.getElementById('prePct');
+  const ring = document.querySelector('.pre-ring-prog');
+  const pre  = document.getElementById('preloader');
+  const RING_LEN = 628;
+  let p=0;
+  const tick = setInterval(()=>{
+    // ease toward 100 with a little jitter
+    const remaining = 100-p;
+    p += Math.max(0.6, remaining*0.06) * (0.7+Math.random()*0.7);
+    if(p>=100){ p=100; clearInterval(tick); }
+    fill.style.width = p+'%';
+    pct.textContent = Math.floor(p);
+    ring.style.strokeDashoffset = RING_LEN*(1-p/100);
+    if(p>=100){
+      setTimeout(()=>{
+        pre.classList.add('done');
+        done();
+        setTimeout(()=>pre.remove(), 950);
+      }, 420);
+    }
+  }, 90);
+}
+
+/* ---------------------------------------------------------
+   3. HERO SLIDESHOW
+   --------------------------------------------------------- */
+let heroIdx=0, heroTimer=null, heroSlides=[];
+function buildHero(){
+  const track=document.getElementById('heroTrack');
+  const dots=document.getElementById('heroDots');
+  const events=window.GI_EVENTS;
+  const picks=window.GI_HERO_IDS.map(id=>events.find(e=>e.id===id));
+
+  picks.forEach((e,i)=>{
+    const cat=window.GI_CATS[e.cat];
+    const slide=document.createElement('div');
+    slide.className='hero-slide'+(i===0?' active':'');
+    slide.innerHTML=`
+      <div class="hero-bg" style="background-image:url('${e.img}')"></div>
+      <div class="hero-content"><div class="hero-inner">
+        <span class="hero-badge"><span class="live-dot"></span> Featured · ${cat.label}</span>
+        <h1 class="hero-title">${e.t}</h1>
+        <p class="hero-desc">${e.desc}</p>
+        <div class="hero-meta">
+          <span><svg class="mi" viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 7v10H5V9h14z"/></svg> ${e.mon} ${e.d} · ${e.time}</span>
+          <span><svg class="mi" viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> ${e.venue}</span>
+          <span><svg class="mi" viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg> ${e.going.toLocaleString()} going</span>
+        </div>
+        <div class="hero-cta">
+          <button class="btn-primary" data-ev="${e.id}">View event</button>
+          <button class="btn-glass" data-save="${e.id}">＋ Save for later</button>
+        </div>
+      </div></div>`;
+    track.appendChild(slide);
+
+    const dot=document.createElement('button');
+    dot.className=i===0?'active':'';
+    dot.addEventListener('click',()=>goHero(i));
+    dots.appendChild(dot);
+  });
+
+  heroSlides=[...track.children];
+  // delegate buttons
+  track.addEventListener('click',(ev)=>{
+    const v=ev.target.closest('[data-ev]'); const s=ev.target.closest('[data-save]');
+    if(v) openModal(+v.dataset.ev);
+    if(s){ toggleSave(+s.dataset.save); toast('Saved to your list ✦'); }
+  });
+
+  document.getElementById('heroNext').addEventListener('click',()=>goHero(heroIdx+1));
+  document.getElementById('heroPrev').addEventListener('click',()=>goHero(heroIdx-1));
+  startHeroTimer();
+}
+function goHero(n){
+  const dots=document.getElementById('heroDots').children;
+  heroSlides[heroIdx].classList.remove('active');
+  dots[heroIdx].classList.remove('active');
+  heroIdx=(n+heroSlides.length)%heroSlides.length;
+  heroSlides[heroIdx].classList.add('active');
+  dots[heroIdx].classList.add('active');
+  startHeroTimer();
+}
+function startHeroTimer(){ clearInterval(heroTimer); heroTimer=setInterval(()=>goHero(heroIdx+1),6500); }
+
+/* ---------------------------------------------------------
+   4. FILTER PILLS
+   --------------------------------------------------------- */
+let activeCat='all';
+function buildPills(){
+  const wrap=document.getElementById('filterPills');
+  const cats=[['all','All','✦'], ...Object.entries(window.GI_CATS).map(([k,v])=>[k,v.label,v.emoji])];
+  cats.forEach(([k,label,emoji],i)=>{
+    const b=document.createElement('button');
+    b.className='pill'+(k==='all'?' active':'');
+    b.innerHTML=`<span class="pe">${emoji}</span> ${label}`;
+    b.addEventListener('click',()=>{
+      activeCat=k;
+      [...wrap.children].forEach(c=>c.classList.remove('active'));
+      b.classList.add('active');
+      applyFilter();
+    });
+    wrap.appendChild(b);
+  });
+}
+
+/* ---------------------------------------------------------
+   5. EVENT ROWS  (Netflix-style scrollers)
+   --------------------------------------------------------- */
+function cardHTML(e){
+  const cat=window.GI_CATS[e.cat];
+  return `
+  <div class="card reveal" data-ev="${e.id}" data-cat="${e.cat}" data-title="${e.t.toLowerCase()}" data-venue="${e.venue.toLowerCase()}">
+    <div class="card-img" style="background-image:url('${e.img}')"></div>
+    <div class="card-grad"></div>
+    <span class="card-cat">${cat.label}</span>
+    <div class="card-date"><div class="cd-day">${e.d}</div><div class="cd-mon">${e.mon}</div></div>
+    <div class="card-info">
+      <div class="card-title">${e.t}</div>
+      <div class="card-sub">
+        <svg class="ci" viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+        ${e.venue} · ${e.dist} km
+      </div>
+    </div>
+    ${e.hot?`<div class="card-hot">🔥 ${e.going.toLocaleString()} going</div>`:''}
+  </div>`;
+}
+function buildRows(){
+  const host=document.getElementById('rows');
+  host.innerHTML='';
+  window.GI_ROWS.forEach(row=>{
+    const items=window.GI_EVENTS.filter(row.filter);
+    if(!items.length) return;
+    const sec=document.createElement('section');
+    sec.className='row'; sec.id=row.id;
+    sec.innerHTML=`
+      <div class="row-head">
+        <div class="row-title"><span class="rt-bar"></span>${row.icon} ${row.title}</div>
+        <div class="row-see">See all →</div>
+      </div>
+      <div class="row-scroller">${items.map(cardHTML).join('')}</div>`;
+    host.appendChild(sec);
+  });
+  // card clicks
+  host.addEventListener('click',(ev)=>{
+    const c=ev.target.closest('.card');
+    if(c) openModal(+c.dataset.ev);
+  });
+  observeReveals();
+}
+
+/* ---------------------------------------------------------
+   6. SEARCH + CATEGORY FILTER
+   --------------------------------------------------------- */
+function applyFilter(){
+  const q=(document.getElementById('searchInput').value||'').trim().toLowerCase();
+  document.querySelectorAll('.row').forEach(row=>{
+    let visible=0;
+    row.querySelectorAll('.card').forEach(card=>{
+      const okCat = activeCat==='all' || card.dataset.cat===activeCat;
+      const okQ = !q || card.dataset.title.includes(q) || card.dataset.venue.includes(q) || card.dataset.cat.includes(q);
+      const show = okCat && okQ;
+      card.style.display = show?'':'none';
+      if(show) visible++;
+    });
+    row.style.display = visible?'':'none';
+  });
+}
+
+/* ---------------------------------------------------------
+   7. MAP / RADAR
+   --------------------------------------------------------- */
+function buildRadar(){
+  const radar=document.getElementById('radar');
+  const side=document.getElementById('mapSide');
+  // nearest 8 by distance
+  const near=[...window.GI_EVENTS].sort((a,b)=>a.dist-b.dist).slice(0,9);
+
+  near.forEach((e,i)=>{
+    // place blip by distance (radius) + spread angle
+    const maxD=Math.max(...near.map(x=>x.dist));
+    const rad=(e.dist/maxD)*44+4; // % from center
+    const ang=(i/near.length)*Math.PI*2 + i*0.7;
+    const x=50+Math.cos(ang)*rad;
+    const y=50+Math.sin(ang)*rad;
+    const b=document.createElement('div');
+    b.className='blip'; b.style.left=x+'%'; b.style.top=y+'%';
+    b.style.background=window.GI_CATS[e.cat].a;
+    b.innerHTML=`<div class="blip-label">${e.t} · ${e.dist}km</div>`;
+    b.addEventListener('click',()=>openModal(e.id));
+    radar.appendChild(b);
+  });
+
+  side.innerHTML=`<div class="map-side-title">Closest to you right now</div>`+
+    near.slice(0,5).map(e=>`
+      <div class="near-item" data-ev="${e.id}">
+        <div class="near-thumb" style="background-image:url('${e.img}')"></div>
+        <div class="near-body">
+          <div class="near-name">${e.t}</div>
+          <div class="near-meta"><span>${window.GI_CATS[e.cat].label}</span><span>·</span><span>${e.mon} ${e.d}</span></div>
+        </div>
+        <div class="near-dist">${e.dist} km</div>
+      </div>`).join('');
+  side.addEventListener('click',(ev)=>{
+    const it=ev.target.closest('[data-ev]');
+    if(it) openModal(+it.dataset.ev);
+  });
+}
+
+/* ---------------------------------------------------------
+   8. MODAL
+   --------------------------------------------------------- */
+const saved=new Set(), going=new Set();
+let modalId=null;
+function openModal(id){
+  const e=window.GI_EVENTS.find(x=>x.id===id); if(!e) return;
+  modalId=id;
+  const cat=window.GI_CATS[e.cat];
+  document.getElementById('modalHero').style.backgroundImage=`url('${e.img}')`;
+  document.getElementById('modalCat').textContent=cat.label;
+  document.getElementById('modalTitle').textContent=e.t;
+  document.getElementById('modalMeta').innerHTML=`
+    <span><svg class="mmi" viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 7v10H5V9h14z"/></svg> ${e.mon} ${e.d}, ${e.time}</span>
+    <span><svg class="mmi" viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z"/></svg> ${e.venue}</span>`;
+  document.getElementById('modalDesc').textContent=e.desc;
+  document.getElementById('modalStats').innerHTML=`
+    <div class="mstat"><div class="mv">${e.going.toLocaleString()}</div><div class="ml">Going</div></div>
+    <div class="mstat"><div class="mv">${e.dist} km</div><div class="ml">Away</div></div>
+    <div class="mstat"><div class="mv">${e.price}</div><div class="ml">Entry</div></div>`;
+  // button states
+  const g=document.getElementById('mGoing'), s=document.getElementById('mSave');
+  g.classList.toggle('on',going.has(id)); g.textContent=going.has(id)?'✓ You\'re going':'★ I\'m going';
+  s.classList.toggle('on',saved.has(id)); s.textContent=saved.has(id)?'✓ Saved':'＋ Save';
+  document.getElementById('modal').classList.remove('modal-hidden');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('modal').classList.add('modal-hidden');
+  document.body.style.overflow='';
+}
+function toggleSave(id){ saved.has(id)?saved.delete(id):saved.add(id); }
+function toggleGoing(id){ going.has(id)?going.delete(id):going.add(id); }
+
+/* ---------------------------------------------------------
+   9. TOAST
+   --------------------------------------------------------- */
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.innerHTML=`<span class="ti">✦</span> ${msg}`;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ---------------------------------------------------------
+   10. SCROLL REVEAL + NAV state
+   --------------------------------------------------------- */
+let io=null;
+function observeReveals(){
+  if(io) io.disconnect();
+  io=new IntersectionObserver((entries)=>{
+    entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  },{ threshold:0.12 });
+  document.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el));
+}
+function initNavScroll(){
+  const nav=document.getElementById('nav');
+  const onScroll=()=>nav.classList.toggle('scrolled', window.scrollY>40);
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+  // active link highlight
+  const links=[...document.querySelectorAll('.nav-links a')];
+  const sections=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  window.addEventListener('scroll',()=>{
+    let cur=sections[0];
+    sections.forEach(s=>{ if(s.getBoundingClientRect().top<160) cur=s; });
+    links.forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+cur?.id));
+  },{passive:true});
+}
+
+/* ---------------------------------------------------------
+   11. LOCATION (demo city switcher)
+   --------------------------------------------------------- */
+function initLocation(){
+  const cities=['Port Harcourt','Lagos','Abuja','Enugu','Uyo','Owerri'];
+  let idx=0;
+  document.getElementById('locBtn').addEventListener('click',()=>{
+    idx=(idx+1)%cities.length;
+    const c=cities[idx];
+    document.getElementById('locLabel').textContent=c;
+    document.getElementById('mapCity').textContent=c;
+    toast(`Now showing events near ${c}`);
+  });
+}
+
+/* ---------------------------------------------------------
+   12. WIRE-UP
+   --------------------------------------------------------- */
+function bootApp(){
+  document.getElementById('app').classList.remove('app-hidden');
+  buildHero();
+  buildPills();
+  buildRows();
+  buildRadar();
+  initNavScroll();
+  initLocation();
+
+  // search
+  document.getElementById('searchInput').addEventListener('input', applyFilter);
+
+  // modal controls
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+  document.getElementById('mGoing').addEventListener('click',()=>{
+    toggleGoing(modalId);
+    const on=going.has(modalId);
+    const g=document.getElementById('mGoing');
+    g.classList.toggle('on',on); g.textContent=on?'✓ You\'re going':'★ I\'m going';
+    toast(on?'You\'re on the list! 🎉':'Removed from going');
+  });
+  document.getElementById('mSave').addEventListener('click',()=>{
+    toggleSave(modalId);
+    const on=saved.has(modalId);
+    const s=document.getElementById('mSave');
+    s.classList.toggle('on',on); s.textContent=on?'✓ Saved':'＋ Save';
+    toast(on?'Saved to your list ✦':'Removed from saved');
+  });
+  document.getElementById('mShare').addEventListener('click',()=>{
+    const e=window.GI_EVENTS.find(x=>x.id===modalId);
+    if(navigator.share){ navigator.share({title:e.t, text:e.desc}).catch(()=>{}); }
+    else toast('Link copied to clipboard ✦');
+  });
+
+  // alerts
+  document.getElementById('alertBtn').addEventListener('click',()=>{
+    const v=document.getElementById('alertEmail').value.trim();
+    if(!v || !v.includes('@')){ toast('Enter a valid email to get alerts'); return; }
+    document.getElementById('alertEmail').value='';
+    toast('You\'re subscribed! We\'ll ping you ✦');
+  });
+
+  // "see all" clears filters & scrolls
+  document.querySelectorAll('.row-see').forEach(el=>{
+    el.addEventListener('click',()=>{
+      document.getElementById('searchInput').value='';
+      activeCat='all';
+      document.querySelectorAll('.pill').forEach((p,i)=>p.classList.toggle('active',i===0));
+      applyFilter();
+      toast('Showing everything ✦');
+    });
+  });
+
+  observeReveals();
+}
+
+/* ---------------------------------------------------------
+   BOOT
+   --------------------------------------------------------- */
+window.addEventListener('load', ()=>{
+  try{ initThree(); }catch(err){ console.warn('three failed',err); }
+  runPreloader(bootApp);
+});
+
+</script>
+</body>
+</html>
